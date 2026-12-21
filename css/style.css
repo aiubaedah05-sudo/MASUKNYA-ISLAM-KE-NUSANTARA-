@@ -1,0 +1,138 @@
+/* Gaya buku pop-up. Warna & font dikendalikan dari js/config.js (variabel CSS). */
+:root {
+  --utama: #0f5a3d; --aksen: #e2b04a; --tombol: #14805a; --teks: #fbf3df;
+  --latar1: #3a2814; --latar2: #0c1f17;
+  --font-judul: Georgia, serif; --font-isi: system-ui, sans-serif;
+  --rasio: 1.7778;          /* diisi otomatis dari config / video */
+  --chrome: 250px;          /* tinggi header + bilah bawah (dipakai membatasi lebar buku) */
+  --btn: 84px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--latar2); }
+body { font-family: var(--font-isi); color: var(--teks); -webkit-tap-highlight-color: transparent; }
+
+.app {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: stretch;
+  padding: max(10px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom));
+  background:
+    var(--gambar, none) center / cover no-repeat,
+    radial-gradient(ellipse at 50% 38%, var(--latar1) 0%, var(--latar2) 78%);
+  overflow-x: hidden;
+}
+.app:fullscreen, .app:-webkit-full-screen { width: 100%; height: 100%; }
+
+/* ---------- Header ---------- */
+.head { text-align: center; padding: 4px 16px 10px; }
+.eyebrow { margin: 0; font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; color: var(--aksen); opacity: .9; }
+.head h1 {
+  margin: 2px 0 6px; font: 700 clamp(1.25rem, 2.6vw, 2rem)/1.15 var(--font-judul);
+  color: var(--aksen); text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 0 18px rgba(226,176,74,.25);
+}
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.chips li {
+  font-size: .74rem; padding: 3px 10px; border-radius: 99px;
+  background: color-mix(in srgb, var(--utama) 70%, black);
+  border: 1px solid color-mix(in srgb, var(--aksen) 55%, transparent);
+}
+
+/* ---------- Area buku ---------- */
+.main {
+  flex: 1; display: grid; align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(8px, 2vw, 28px); padding: 0 clamp(10px, 2.5vw, 36px);
+}
+.stage {
+  position: relative; justify-self: center; align-self: center;
+  width: min(100%, calc((100vh - var(--chrome)) * var(--rasio)));
+  width: min(100%, calc((100dvh - var(--chrome)) * var(--rasio)));
+  aspect-ratio: var(--rasio);
+  background: #1b120b; border-radius: 4px;
+  box-shadow: 0 30px 60px -18px rgba(0,0,0,.75), 0 0 0 1px rgba(226,176,74,.18);
+}
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; z-index: 0; background: transparent; }
+.layer.under { opacity: 1; z-index: 1; }
+.layer.on    { opacity: 1; z-index: 2; }
+.snap { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; pointer-events: none; }
+.snap.still { z-index: 4; }
+.snap.fade  { z-index: 5; }
+
+.loader { position: absolute; inset: 0; z-index: 9; display: flex; gap: 12px; align-items: center; justify-content: center;
+  background: rgba(12,31,23,.92); font-size: 1rem; letter-spacing: .04em; transition: opacity .4s; }
+.loader.done { opacity: 0; pointer-events: none; }
+.spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: var(--aksen); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.err { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 24px; text-align: center; background: rgba(40,10,10,.93); line-height: 1.45; }
+.err[hidden] { display: none; }
+.err code { background: rgba(0,0,0,.4); padding: 2px 8px; border-radius: 6px; }
+
+/* ---------- Tombol panah bulat 3D ---------- */
+.nav {
+  --edge: color-mix(in srgb, var(--tombol) 52%, black);
+  width: var(--btn); height: var(--btn); padding: 0; border-radius: 50%;
+  border: 3px solid var(--aksen); cursor: pointer; display: grid; place-items: center;
+  background:
+    radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--tombol) 55%, white) 0%, var(--tombol) 46%, color-mix(in srgb, var(--tombol) 68%, black) 100%);
+  box-shadow: 0 9px 0 var(--edge), 0 16px 22px rgba(0,0,0,.5),
+              inset 0 3px 6px rgba(255,255,255,.45), inset 0 -7px 12px rgba(0,0,0,.28);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease, opacity .25s;
+  margin-bottom: 9px; touch-action: manipulation;
+}
+.nav svg { width: 52%; height: 52%; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.nav:hover:not(:disabled)  { transform: translateY(-3px); filter: brightness(1.1); box-shadow: 0 12px 0 var(--edge), 0 20px 26px rgba(0,0,0,.5), inset 0 3px 6px rgba(255,255,255,.5), inset 0 -7px 12px rgba(0,0,0,.25); }
+.nav:active:not(:disabled) { transform: translateY(7px); box-shadow: 0 2px 0 var(--edge), 0 5px 8px rgba(0,0,0,.5), inset 0 3px 8px rgba(0,0,0,.3); }
+.nav:disabled { opacity: .3; cursor: default; filter: grayscale(.5); }
+.nav:focus-visible, .tool:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+/* ---------- Bilah bawah ---------- */
+.bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 18px; padding: 10px 16px 2px; }
+.pages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pages li {
+  font-size: .7rem; font-weight: 600; letter-spacing: .07em; padding: 6px 12px; border-radius: 99px; white-space: nowrap;
+  background: rgba(0,0,0,.32); color: color-mix(in srgb, var(--teks) 65%, transparent);
+  border: 1px solid rgba(255,255,255,.12); transition: all .3s;
+}
+.pages li.done { color: var(--teks); border-color: color-mix(in srgb, var(--aksen) 40%, transparent); }
+.pages li.now  { background: var(--aksen); color: #2b1d08; border-color: var(--aksen); box-shadow: 0 0 14px rgba(226,176,74,.5); }
+.tools { display: flex; gap: 8px; }
+.tool { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--teks);
+  background: rgba(0,0,0,.35); border: 1px solid color-mix(in srgb, var(--aksen) 50%, transparent); transition: transform .15s, background .15s; }
+.tool:hover { background: rgba(0,0,0,.55); transform: translateY(-1px); }
+.tool:active { transform: translateY(1px); }
+.tool[hidden] { display: none; }
+.tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tool .ic-off { display: none; }
+.tool.off .ic-on { display: none; }
+.tool.off .ic-off { display: block; }
+
+.foot { margin: 4px 16px 0; text-align: center; font-size: .72rem; opacity: .65; }
+
+body.busy .stage { cursor: progress; }
+.app:fullscreen .head, .app:-webkit-full-screen .head, .app:fullscreen .foot, .app:-webkit-full-screen .foot { display: none; }
+.app:fullscreen, .app:-webkit-full-screen { --chrome: 110px; }
+
+/* ---------- Ponsel potret: panah di bawah buku ---------- */
+@media (max-width: 900px) and (orientation: portrait) {
+  :root { --btn: 66px; }
+  .main { grid-template-columns: 1fr 1fr; grid-template-areas: "stage stage" "prev next"; align-content: center; row-gap: 20px; flex: 0 1 auto; margin: auto 0; }
+  .stage { grid-area: stage; width: 100%; }
+  .nav-prev { grid-area: prev; justify-self: start; margin-left: 12%; }
+  .nav-next { grid-area: next; justify-self: end; margin-right: 12%; }
+  .pages li { font-size: .62rem; padding: 5px 9px; }
+  .head h1 { font-size: 1.2rem; }
+  .chips { display: none; }
+}
+/* ---------- Layar pendek (ponsel lanskap) ---------- */
+@media (max-height: 560px) and (orientation: landscape) {
+  :root { --btn: 52px; --chrome: 96px; }
+  .head, .foot { display: none; }
+  .app { padding-top: 6px; }
+  .pages li { font-size: .6rem; padding: 4px 8px; }
+  .tool { width: 34px; height: 34px; }
+  .bar { padding: 6px 8px 0; }
+  .main { gap: 8px; }
+  .nav { border-width: 2px; box-shadow: 0 6px 0 var(--edge), 0 10px 14px rgba(0,0,0,.5), inset 0 2px 4px rgba(255,255,255,.45), inset 0 -4px 8px rgba(0,0,0,.28); margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .nav, .tool, .pages li { transition: none; } .spin { animation-duration: 2s; } }
